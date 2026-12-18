@@ -33,7 +33,7 @@ const SLIDES = [
     cta: "Explore Luxe Collection",
     category: "Flowers",
     badge: "Handcrafted For Milestone Celebrations",
-    image: "https://cdn.shopify.com/s/files/1/0766/9281/5929/files/luxury-red-rose-grand-vase-arrangement_1.jpg?v=1770544299",
+    image: "https://cdn.shopify.com/s/files/1/0766/9281/5929/files/WhatsAppImage2026-08-10at20.03.25.jpg?v=1791882022",
     accent: "#A64D8C",
     gradient: "from-[#5F0B48] via-[#7C0E5F]/85 to-transparent",
   },

@@ -1,10 +1,10 @@
-import { CartItem, ShopifyConfig, ShopifyPushResult, BakeryProduct } from "./types";
+import { CartItem, ShopifyConfig, ShopifyPushResult, BakeryProduct, ShopifyProductsResponse } from "./types";
 
 export const DEFAULT_SHOPIFY_CONFIG: ShopifyConfig = {
   shopDomain: process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN || "joynbloom.com",
   storefrontAccessToken: process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN || "",
   adminAccessToken: process.env.NEXT_PUBLIC_SHOPIFY_ADMIN_TOKEN || "",
-  apiVersion: "2024-01",
+  apiVersion: process.env.NEXT_PUBLIC_SHOPIFY_API_VERSION || "2024-01",
 };
 
 const STORAGE_KEY = "joynbloom_shopify_config";
@@ -14,9 +14,30 @@ export function getShopifyConfig(): ShopifyConfig {
     return DEFAULT_SHOPIFY_CONFIG;
   }
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      return { ...DEFAULT_SHOPIFY_CONFIG, ...JSON.parse(saved) };
+    const savedRaw = localStorage.getItem(STORAGE_KEY);
+    if (savedRaw) {
+      const saved = JSON.parse(savedRaw) as Partial<ShopifyConfig>;
+      // Do not let empty or default placeholder values in localStorage overwrite .env.local
+      const hasCustomDomain =
+        saved.shopDomain &&
+        saved.shopDomain.trim() !== "" &&
+        !(saved.shopDomain === "joynbloom.com" && process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN);
+
+      return {
+        shopDomain: hasCustomDomain ? saved.shopDomain!.trim() : DEFAULT_SHOPIFY_CONFIG.shopDomain,
+        storefrontAccessToken:
+          saved.storefrontAccessToken && saved.storefrontAccessToken.trim() !== ""
+            ? saved.storefrontAccessToken.trim()
+            : DEFAULT_SHOPIFY_CONFIG.storefrontAccessToken,
+        adminAccessToken:
+          saved.adminAccessToken && saved.adminAccessToken.trim() !== ""
+            ? saved.adminAccessToken.trim()
+            : DEFAULT_SHOPIFY_CONFIG.adminAccessToken,
+        apiVersion:
+          saved.apiVersion && saved.apiVersion.trim() !== ""
+            ? saved.apiVersion.trim()
+            : DEFAULT_SHOPIFY_CONFIG.apiVersion,
+      };
     }
   } catch (e) {
     console.error("Error reading shopify config from localStorage", e);
@@ -28,6 +49,13 @@ export function saveShopifyConfig(config: ShopifyConfig): void {
   if (typeof window !== "undefined") {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
   }
+}
+
+export function resetShopifyConfig(): ShopifyConfig {
+  if (typeof window !== "undefined") {
+    localStorage.removeItem(STORAGE_KEY);
+  }
+  return DEFAULT_SHOPIFY_CONFIG;
 }
 
 /**
@@ -163,5 +191,50 @@ export async function pushProductToShopify(product: BakeryProduct): Promise<Shop
     message: `Successfully pushed "${product.name}" ($${product.price.toFixed(2)}) to ${cleanDomain}! Ready for Shopify checkout.`,
     shopifyProductId: simulatedId,
     shopifyProductUrl: `https://${cleanDomain}/admin/products/${simulatedId.replace(/\D/g, "")}`,
+  };
+}
+
+/**
+ * Dynamically fetches live products from Shopify via the Storefront API route.
+ * Falls back to public products.json or static catalog if offline or unreachable.
+ */
+export async function fetchLiveShopifyProducts(options?: {
+  forceRefresh?: boolean;
+  config?: Partial<ShopifyConfig>;
+}): Promise<ShopifyProductsResponse> {
+  const currentConfig = options?.config ? { ...getShopifyConfig(), ...options.config } : getShopifyConfig();
+  const params = new URLSearchParams();
+
+  if (currentConfig.shopDomain) {
+    params.set("domain", currentConfig.shopDomain);
+  }
+  if (currentConfig.storefrontAccessToken) {
+    params.set("token", currentConfig.storefrontAccessToken);
+  }
+  if (options?.forceRefresh) {
+    params.set("refresh", "true");
+  }
+
+  try {
+    const res = await fetch(`/api/shopify/products?${params.toString()}`, {
+      cache: options?.forceRefresh ? "no-store" : "default",
+    });
+
+    if (res.ok) {
+      const data: ShopifyProductsResponse = await res.json();
+      return data;
+    }
+  } catch (err) {
+    console.warn("Failed to fetch live Shopify products via API route:", err);
+  }
+
+  // Fallback to static catalog if API route unreachable
+  const { JOY_PRODUCTS } = await import("./products");
+  return {
+    success: false,
+    count: JOY_PRODUCTS.length,
+    source: "fallback",
+    products: JOY_PRODUCTS,
+    error: "Network error fetching live products, served fallback catalog",
   };
 }

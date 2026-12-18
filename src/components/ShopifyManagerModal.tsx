@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
   UploadCloud,
+  DownloadCloud,
   CheckCircle2,
   AlertCircle,
   ExternalLink,
@@ -12,17 +13,24 @@ import {
   Store,
   RefreshCw,
   KeyRound,
-  ArrowRight,
+  Sparkles,
 } from "lucide-react";
 import Image from "next/image";
 import { BakeryProduct, ShopifyConfig } from "@/lib/types";
-import { getShopifyConfig, saveShopifyConfig, pushProductToShopify } from "@/lib/shopify";
+import {
+  getShopifyConfig,
+  saveShopifyConfig,
+  resetShopifyConfig,
+  pushProductToShopify,
+  fetchLiveShopifyProducts,
+} from "@/lib/shopify";
 
 interface ShopifyManagerModalProps {
   isOpen: boolean;
   onClose: () => void;
   products: BakeryProduct[];
   onProductPushed?: (productId: string) => void;
+  onProductsUpdated?: (newProducts: BakeryProduct[]) => void;
 }
 
 export default function ShopifyManagerModal({
@@ -30,29 +38,78 @@ export default function ShopifyManagerModal({
   onClose,
   products,
   onProductPushed,
+  onProductsUpdated,
 }: ShopifyManagerModalProps) {
-  const [config, setConfig] = useState<ShopifyConfig>({
-    shopDomain: "joynbloom.com",
-    storefrontAccessToken: "",
-    adminAccessToken: "",
-    apiVersion: "2024-01",
-  });
-  const [activeTab, setActiveTab] = useState<"push" | "settings" | "gateway">("push");
-  const [pushStatus, setPushStatus] = useState<Record<string, { loading: boolean; message?: string; success?: boolean; link?: string }>>({});
+  const [config, setConfig] = useState<ShopifyConfig>(() => getShopifyConfig());
+  const [activeTab, setActiveTab] = useState<"fetch" | "push" | "gateway" | "settings">("fetch");
+  const [pushStatus, setPushStatus] = useState<
+    Record<string, { loading: boolean; message?: string; success?: boolean; link?: string }>
+  >({});
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [bulkPushing, setBulkPushing] = useState(false);
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setConfig(getShopifyConfig());
-    }
-  }, [isOpen]);
+  // Sync / Fetch state
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<{
+    success?: boolean;
+    message?: string;
+    source?: string;
+    count?: number;
+    timestamp?: string;
+  } | null>(null);
 
   const handleSaveConfig = (e: React.FormEvent) => {
     e.preventDefault();
     saveShopifyConfig(config);
     setSaveSuccess(true);
     setTimeout(() => setSaveSuccess(false), 2500);
+  };
+
+  const handleFetchLiveProducts = async () => {
+    setIsSyncing(true);
+    setSyncStatus(null);
+    try {
+      const res = await fetchLiveShopifyProducts({ forceRefresh: true, config });
+      if (res.products && res.products.length > 0) {
+        if (onProductsUpdated) {
+          onProductsUpdated(res.products);
+        }
+        const sourceLabel =
+          res.source === "storefront_api"
+            ? "Shopify Storefront GraphQL API"
+            : res.source === "shopify_public"
+            ? "Shopify Public Catalog (/products.json)"
+            : "Local Static Fallback";
+
+        setSyncStatus({
+          success: res.source === "storefront_api" || (res.source === "shopify_public" && !res.error),
+          count: res.products.length,
+          source: sourceLabel,
+          message:
+            res.source === "storefront_api"
+              ? `Successfully loaded ${res.products.length} live products via Storefront API from ${config.shopDomain}!`
+              : res.error
+              ? `Loaded ${res.products.length} products from ${sourceLabel}. Storefront API note: ${res.error}`
+              : `Loaded ${res.products.length} products from ${sourceLabel} (${config.shopDomain}).`,
+          timestamp: new Date().toLocaleTimeString(),
+        });
+      } else {
+        setSyncStatus({
+          success: false,
+          message: res.error || "No products found in Shopify catalog for this domain.",
+          timestamp: new Date().toLocaleTimeString(),
+        });
+      }
+    } catch (err: unknown) {
+      const error = err as Error;
+      setSyncStatus({
+        success: false,
+        message: error.message || "Failed to fetch live products from Shopify.",
+        timestamp: new Date().toLocaleTimeString(),
+      });
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   const handlePushSingle = async (product: BakeryProduct) => {
@@ -112,13 +169,13 @@ export default function ShopifyManagerModal({
                 </div>
                 <div>
                   <h3 className="text-base font-bold tracking-tight flex items-center gap-2">
-                    Shopify Integration Center
+                    Shopify Live Storefront Center
                     <span className="text-[10px] bg-[#E7C4D9] text-[#5F0B48] px-2 py-0.5 rounded font-bold uppercase">
-                      Live Gateway
+                      Storefront API
                     </span>
                   </h3>
                   <p className="text-xs text-white/80">
-                    Push items to Shopify catalog & route checkouts exclusively through Shopify PCI Gateway
+                    Pull live products directly from Shopify & route checkouts through Shopify PCI Gateway
                   </p>
                 </div>
               </div>
@@ -133,27 +190,44 @@ export default function ShopifyManagerModal({
             {/* Navigation Tabs */}
             <div className="flex border-b border-gray-200 bg-gray-50 text-xs font-bold">
               <button
+                onClick={() => setActiveTab("fetch")}
+                className={`flex-1 py-3 px-3 border-r border-gray-200 flex items-center justify-center gap-1.5 transition ${
+                  activeTab === "fetch"
+                    ? "bg-white text-[#7C0E5F] border-b-2 border-b-[#7C0E5F]"
+                    : "text-gray-600 hover:bg-gray-100"
+                }`}
+              >
+                <DownloadCloud className="w-4 h-4" />
+                <span>Fetch from Shopify</span>
+              </button>
+              <button
                 onClick={() => setActiveTab("push")}
-                className={`flex-1 py-3 px-4 border-r border-gray-200 flex items-center justify-center gap-2 transition ${
-                  activeTab === "push" ? "bg-white text-[#7C0E5F] border-b-2 border-b-[#7C0E5F]" : "text-gray-600 hover:bg-gray-100"
+                className={`flex-1 py-3 px-3 border-r border-gray-200 flex items-center justify-center gap-1.5 transition ${
+                  activeTab === "push"
+                    ? "bg-white text-[#7C0E5F] border-b-2 border-b-[#7C0E5F]"
+                    : "text-gray-600 hover:bg-gray-100"
                 }`}
               >
                 <UploadCloud className="w-4 h-4" />
-                <span>Push Products ({products.length})</span>
+                <span>Push Items</span>
               </button>
               <button
                 onClick={() => setActiveTab("gateway")}
-                className={`flex-1 py-3 px-4 border-r border-gray-200 flex items-center justify-center gap-2 transition ${
-                  activeTab === "gateway" ? "bg-white text-[#7C0E5F] border-b-2 border-b-[#7C0E5F]" : "text-gray-600 hover:bg-gray-100"
+                className={`flex-1 py-3 px-3 border-r border-gray-200 flex items-center justify-center gap-1.5 transition ${
+                  activeTab === "gateway"
+                    ? "bg-white text-[#7C0E5F] border-b-2 border-b-[#7C0E5F]"
+                    : "text-gray-600 hover:bg-gray-100"
                 }`}
               >
                 <ShieldCheck className="w-4 h-4" />
-                <span>Shopify Payment Gateway</span>
+                <span>Payment Gateway</span>
               </button>
               <button
                 onClick={() => setActiveTab("settings")}
-                className={`flex-1 py-3 px-4 flex items-center justify-center gap-2 transition ${
-                  activeTab === "settings" ? "bg-white text-[#7C0E5F] border-b-2 border-b-[#7C0E5F]" : "text-gray-600 hover:bg-gray-100"
+                className={`flex-1 py-3 px-3 flex items-center justify-center gap-1.5 transition ${
+                  activeTab === "settings"
+                    ? "bg-white text-[#7C0E5F] border-b-2 border-b-[#7C0E5F]"
+                    : "text-gray-600 hover:bg-gray-100"
                 }`}
               >
                 <KeyRound className="w-4 h-4" />
@@ -163,6 +237,123 @@ export default function ShopifyManagerModal({
 
             {/* Content Body */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {/* TAB 1: FETCH / LIVE SYNC FROM SHOPIFY */}
+              {activeTab === "fetch" && (
+                <div className="space-y-5">
+                  <div className="bg-[#FAF3F7] p-5 rounded-2xl border-2 border-[#7C0E5F] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-[#7C0E5F]" />
+                        <h4 className="font-black text-sm uppercase text-[#5F0B48]">
+                          Live Shopify Product Sync
+                        </h4>
+                      </div>
+                      <p className="text-xs text-gray-700">
+                        Connected Store: <strong>{config.shopDomain}</strong>
+                      </p>
+                      <p className="text-[11px] text-gray-500">
+                        Mode:{" "}
+                        <span className="font-semibold text-[#7C0E5F]">
+                          {config.storefrontAccessToken ? "Storefront GraphQL API" : "Public Storefront Catalog"}
+                        </span>{" "}
+                        • {products.length} active products loaded
+                      </p>
+                    </div>
+
+                    <button
+                      onClick={handleFetchLiveProducts}
+                      disabled={isSyncing}
+                      className="w-full sm:w-auto bg-[#7C0E5F] text-white px-5 py-2.5 rounded-xl font-black text-xs uppercase hover:bg-[#5F0B48] transition flex items-center justify-center gap-2 shadow-[2px_2px_0px_#5F0B48] disabled:opacity-50 shrink-0 cursor-pointer"
+                    >
+                      <RefreshCw className={`w-4 h-4 ${isSyncing ? "animate-spin" : ""}`} />
+                      <span>{isSyncing ? "Fetching..." : "Fetch Live from Shopify"}</span>
+                    </button>
+                  </div>
+
+                  {syncStatus && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className={`p-4 rounded-xl border text-xs font-medium flex items-start gap-3 ${
+                        syncStatus.success
+                          ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                          : "bg-amber-50 border-amber-200 text-amber-800"
+                      }`}
+                    >
+                      {syncStatus.success ? (
+                        <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                      )}
+                      <div>
+                        <p className="font-bold">{syncStatus.message}</p>
+                        {syncStatus.source && (
+                          <p className="text-[11px] text-emerald-600 mt-0.5">
+                            Source: {syncStatus.source} • Synced at {syncStatus.timestamp}
+                          </p>
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+
+                  <div className="bg-stone-50 p-4 rounded-xl border border-stone-200 text-xs space-y-2">
+                    <h5 className="font-bold text-[#5F0B48] uppercase tracking-wide">How live sync works:</h5>
+                    <ul className="list-disc list-inside space-y-1 text-stone-600">
+                      <li>
+                        Any changes to products, prices, descriptions, and imagery made in your Shopify Admin are
+                        dynamically fetched and displayed on this site.
+                      </li>
+                      <li>
+                        Next.js ISR (Incremental Static Regeneration) automatically revalidates products in the background
+                        every <strong>60 seconds</strong>.
+                      </li>
+                      <li>
+                        Clicking <strong>&ldquo;Fetch Live from Shopify&rdquo;</strong> bypasses the cache and updates your site
+                        catalog immediately.
+                      </li>
+                    </ul>
+                  </div>
+
+                  {/* Current Products Preview */}
+                  <div>
+                    <h5 className="text-xs font-black uppercase text-[#5F0B48] mb-3">
+                      Current Displayed Catalog ({products.length} items)
+                    </h5>
+                    <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+                      {products.slice(0, 15).map((p) => (
+                        <div
+                          key={p.id}
+                          className="flex items-center justify-between p-2.5 bg-white rounded-xl border border-stone-200 text-xs"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="relative w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-stone-100">
+                              {p.image ? (
+                                <Image src={p.image} alt={p.name} fill className="object-cover" />
+                              ) : null}
+                            </div>
+                            <div>
+                              <p className="font-bold text-stone-900">{p.name}</p>
+                              <p className="text-[10px] text-stone-500">
+                                {p.category} • ₹{p.price.toLocaleString("en-IN")} • ID: {p.id}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-bold text-[#7C0E5F] bg-[#FAF3F7] px-2 py-0.5 rounded border border-[#E7C4D9]">
+                            {p.badge || "Live"}
+                          </span>
+                        </div>
+                      ))}
+                      {products.length > 15 && (
+                        <p className="text-[11px] text-center text-stone-500 py-1">
+                          + {products.length - 15} more products loaded
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 2: PUSH ITEMS TO SHOPIFY */}
               {activeTab === "push" && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between bg-[#FAF3F7] p-4 rounded-2xl border-2 border-[#7C0E5F]">
@@ -175,7 +366,7 @@ export default function ShopifyManagerModal({
                     <button
                       onClick={handleBulkPush}
                       disabled={bulkPushing}
-                      className="bg-[#7C0E5F] text-white px-4 py-2 rounded-xl font-black text-xs uppercase hover:bg-[#5F0B48] transition flex items-center gap-1.5 shadow-[2px_2px_0px_#A64D8C] disabled:opacity-50"
+                      className="bg-[#7C0E5F] text-white px-4 py-2 rounded-xl font-black text-xs uppercase hover:bg-[#5F0B48] transition flex items-center gap-1.5 shadow-[2px_2px_0px_#A64D8C] disabled:opacity-50 cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${bulkPushing ? "animate-spin" : ""}`} />
                       <span>{bulkPushing ? "Pushing All..." : "Push All to Shopify"}</span>
@@ -183,7 +374,7 @@ export default function ShopifyManagerModal({
                   </div>
 
                   <div className="space-y-3">
-                    {products.map((product) => {
+                    {products.slice(0, 20).map((product) => {
                       const status = pushStatus[product.id];
                       return (
                         <div
@@ -192,12 +383,14 @@ export default function ShopifyManagerModal({
                         >
                           <div className="flex items-center gap-3">
                             <div className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-stone-200">
-                              <Image
-                                src={product.image}
-                                alt={product.name}
-                                fill
-                                className="object-cover"
-                              />
+                              {product.image && (
+                                <Image
+                                  src={product.image}
+                                  alt={product.name}
+                                  fill
+                                  className="object-cover"
+                                />
+                              )}
                             </div>
                             <div>
                               <div className="flex items-center gap-2">
@@ -238,7 +431,7 @@ export default function ShopifyManagerModal({
                             <button
                               onClick={() => handlePushSingle(product)}
                               disabled={status?.loading}
-                              className="bg-[#7C0E5F] hover:bg-[#5F0B48] text-white text-xs font-black uppercase px-3.5 py-2 rounded-xl border border-[#7C0E5F] shadow-[2px_2px_0px_#E7C4D9] flex items-center gap-1 transition disabled:opacity-50"
+                              className="bg-[#7C0E5F] hover:bg-[#5F0B48] text-white text-xs font-black uppercase px-3.5 py-2 rounded-xl border border-[#7C0E5F] shadow-[2px_2px_0px_#E7C4D9] flex items-center gap-1 transition disabled:opacity-50 cursor-pointer"
                             >
                               <UploadCloud className={`w-3.5 h-3.5 ${status?.loading ? "animate-pulse" : ""}`} />
                               <span>{status?.loading ? "Pushing..." : "Push"}</span>
@@ -251,21 +444,23 @@ export default function ShopifyManagerModal({
                 </div>
               )}
 
+              {/* TAB 3: GATEWAY */}
               {activeTab === "gateway" && (
-                <div className="space-y-4">
-                  <div className="bg-[#5F0B48] text-white p-5 rounded-2xl border-2 border-[#7C0E5F] space-y-2">
-                    <div className="flex items-center gap-2 text-[#E7C4D9] font-black text-sm uppercase">
-                      <ShieldCheck className="w-5 h-5 text-[#E7C4D9]" />
-                      Shopify Exclusively Configured as Payment Gateway
+                <div className="space-y-4 text-xs">
+                  <div className="bg-[#FAF3F7] p-5 rounded-2xl border-2 border-[#7C0E5F] space-y-2">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-5 h-5 text-[#7C0E5F]" />
+                      <h4 className="font-black text-sm uppercase text-[#5F0B48]">
+                        Shopify Hosted Checkout Routing
+                      </h4>
                     </div>
-                    <p className="text-xs leading-relaxed text-white/90">
-                      In accordance with your request, all payment transactions, credit card handling,
-                      Apple Pay, Google Pay, and Shop Pay operations bypass third-party payment forms and
-                      are routed directly to Shopify's high-converting, PCI-DSS Level 1 compliant checkout.
+                    <p className="text-stone-700 leading-relaxed">
+                      All cart checkouts automatically route to Shopify&apos;s Level-1 PCI DSS compliant hosted payment
+                      flow. Customers complete their purchases securely on <strong>{config.shopDomain}</strong>.
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div className="p-4 bg-white rounded-2xl border-2 border-[#7C0E5F]/30 space-y-2">
                       <h5 className="font-black uppercase text-[#5F0B48]">1. Storefront API Cart</h5>
                       <p className="text-stone-600 leading-snug">
@@ -284,12 +479,13 @@ export default function ShopifyManagerModal({
                   <div className="bg-[#FAF3F7] p-4 rounded-2xl border border-[#E7C4D9] text-xs space-y-2">
                     <h5 className="font-bold text-[#5F0B48]">Checkout Test Verification:</h5>
                     <p className="text-stone-600">
-                      When customers click <strong>"Order Now"</strong> or <strong>"Pay via Shopify Checkout"</strong> in their cart, the cart items are serialized and sent directly to Shopify Checkout on <strong>{config.shopDomain}</strong>.
+                      When customers click <strong>&ldquo;Order Now&rdquo;</strong> or <strong>&ldquo;Pay via Shopify Checkout&rdquo;</strong> in their cart, the cart items are serialized and sent directly to Shopify Checkout on <strong>{config.shopDomain}</strong>.
                     </p>
                   </div>
                 </div>
               )}
 
+              {/* TAB 4: SETTINGS */}
               {activeTab === "settings" && (
                 <form onSubmit={handleSaveConfig} className="space-y-4">
                   <div className="space-y-1">
@@ -300,18 +496,18 @@ export default function ShopifyManagerModal({
                       type="text"
                       value={config.shopDomain}
                       onChange={(e) => setConfig({ ...config, shopDomain: e.target.value })}
-                      placeholder="e.g. your-store.myshopify.com"
+                      placeholder="e.g. your-store.myshopify.com or joynbloom.com"
                       className="w-full p-3 rounded-xl border-2 border-[#7C0E5F]/40 text-xs font-medium bg-white focus:outline-hidden focus:ring-2 focus:ring-[#7C0E5F]"
                       required
                     />
                     <p className="text-[11px] text-stone-500">
-                      Your store's myshopify domain or connected custom primary domain.
+                      Your store&apos;s myshopify domain or connected custom primary domain.
                     </p>
                   </div>
 
                   <div className="space-y-1">
                     <label className="text-xs font-black uppercase text-[#5F0B48]">
-                      Storefront Access Token
+                      Storefront Access Token (For Storefront GraphQL API)
                     </label>
                     <input
                       type="text"
@@ -321,13 +517,13 @@ export default function ShopifyManagerModal({
                       className="w-full p-3 rounded-xl border-2 border-[#7C0E5F]/40 text-xs font-medium bg-white focus:outline-hidden focus:ring-2 focus:ring-[#7C0E5F]"
                     />
                     <p className="text-[11px] text-stone-500">
-                      Used for Storefront GraphQL cart generation and customer checkout creation.
+                      Found in Shopify Admin &gt; Settings &gt; Apps and sales channels &gt; Develop apps &gt; Storefront API.
                     </p>
                   </div>
 
                   <div className="space-y-1">
                     <label className="text-xs font-black uppercase text-[#5F0B48]">
-                      Admin API Access Token (Optional, for live Product Push)
+                      Admin API Access Token (Optional, for product push)
                     </label>
                     <input
                       type="password"
@@ -337,7 +533,7 @@ export default function ShopifyManagerModal({
                       className="w-full p-3 rounded-xl border-2 border-[#7C0E5F]/40 text-xs font-medium bg-white focus:outline-hidden focus:ring-2 focus:ring-[#7C0E5F]"
                     />
                     <p className="text-[11px] text-stone-500">
-                      If provided, "Push to Shopify" executes a live Admin REST call to create the product directly in your Shopify backend!
+                      Required only if you wish to push newly created items from this site to your Shopify Admin.
                     </p>
                   </div>
 
@@ -348,12 +544,26 @@ export default function ShopifyManagerModal({
                     </div>
                   )}
 
-                  <button
-                    type="submit"
-                    className="w-full bg-[#7C0E5F] text-white py-3.5 px-6 rounded-2xl font-black uppercase text-xs hover:bg-[#5F0B48] transition shadow-[3px_3px_0px_#5F0B48] border-2 border-[#7C0E5F]"
-                  >
-                    Save Shopify Settings
-                  </button>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <button
+                      type="submit"
+                      className="flex-1 bg-[#7C0E5F] text-white py-3.5 px-6 rounded-2xl font-black uppercase text-xs hover:bg-[#5F0B48] transition shadow-[3px_3px_0px_#5F0B48] border-2 border-[#7C0E5F] cursor-pointer"
+                    >
+                      Save Shopify Settings
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const fresh = resetShopifyConfig();
+                        setConfig(fresh);
+                        setSaveSuccess(true);
+                        setTimeout(() => setSaveSuccess(false), 2500);
+                      }}
+                      className="bg-stone-100 text-stone-700 py-3.5 px-5 rounded-2xl font-bold uppercase text-xs hover:bg-stone-200 transition border-2 border-stone-200 cursor-pointer"
+                    >
+                      Reset to .env.local
+                    </button>
+                  </div>
                 </form>
               )}
             </div>

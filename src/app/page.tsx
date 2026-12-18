@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ShieldCheck } from "lucide-react";
+import { X } from "lucide-react";
 import confetti from "canvas-confetti";
 
 import { JOY_PRODUCTS } from "@/lib/products";
-import { BakeryProduct, CartItem, ProductOccasion } from "@/lib/types";
+import { fetchLiveShopifyProducts } from "@/lib/shopify";
+import { BakeryProduct, CartItem } from "@/lib/types";
 import FnpHeader from "@/components/FnpHeader";
 import DeliveryLocationModal from "@/components/DeliveryLocationModal";
 import FnpCategoryStrip from "@/components/FnpCategoryStrip";
@@ -44,6 +45,23 @@ export default function JoyNbloomFnpLandingPage() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isShopifyModalOpen, setIsShopifyModalOpen] = useState(false);
   const [policyModal, setPolicyModal] = useState<"shipping" | "refund" | "terms" | "privacy" | null>(null);
+
+  // Dynamically fetch live products from Shopify Storefront API on mount
+  useEffect(() => {
+    let isMounted = true;
+    fetchLiveShopifyProducts()
+      .then((res) => {
+        if (isMounted && res.products && res.products.length > 0) {
+          setProducts(res.products);
+        }
+      })
+      .catch((err) => {
+        console.warn("Could not fetch live Shopify products on mount:", err);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Cart operations
   const handleAddToCart = (product: BakeryProduct) => {
@@ -271,6 +289,7 @@ export default function JoyNbloomFnpLandingPage() {
         onClose={() => setIsShopifyModalOpen(false)}
         products={products}
         onProductPushed={handleProductPushed}
+        onProductsUpdated={setProducts}
       />
 
       {/* 19. Policy Viewer Modal (FNP Styled) */}

@@ -63,7 +63,7 @@ export default function FnpLuxeBanner({ onExploreLuxe }: FnpLuxeBannerProps) {
           <div className="lg:col-span-5 relative">
             <div className="relative aspect-4/3 sm:aspect-16/11 w-full rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl">
               <Image
-                src="https://cdn.shopify.com/s/files/1/0766/9281/5929/files/luxury-red-rose-grand-vase-arrangement_1.jpg?v=1770544299"
+                src="https://cdn.shopify.com/s/files/1/0766/9281/5929/files/WhatsAppImage2026-08-10at20.03.25.jpg?v=1791882022"
                 alt="Joy Luxe Grand Flower Vase"
                 fill
                 sizes="(max-width: 1024px) 100vw, 40vw"

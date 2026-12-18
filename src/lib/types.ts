@@ -53,3 +53,11 @@ export interface ShopifyPushResult {
   shopifyProductId?: string;
   shopifyProductUrl?: string;
 }
+
+export interface ShopifyProductsResponse {
+  success: boolean;
+  count: number;
+  source: "storefront_api" | "shopify_public" | "fallback";
+  products: BakeryProduct[];
+  error?: string;
+}

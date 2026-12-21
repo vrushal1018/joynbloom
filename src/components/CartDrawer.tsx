@@ -18,7 +18,7 @@ import {
 import Image from "next/image";
 import confetti from "canvas-confetti";
 import { CartItem } from "@/lib/types";
-import { createShopifyCheckout, getShopifyConfig } from "@/lib/shopify";
+import { createShopifyCheckout } from "@/lib/shopify";
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -49,14 +49,12 @@ export default function CartDrawer({
   const [giftNote, setGiftNote] = useState("");
   const [selectedSlot, setSelectedSlot] = useState(DELIVERY_SLOTS[0]);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
-  const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
-  const [checkoutFallbackUrl, setCheckoutFallbackUrl] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const isDiscountEligible = promoApplied && (promoCode.trim().toUpperCase() === "JOY15" || subtotal >= 2000);
   const discountAmount = isDiscountEligible ? Math.round(subtotal * 0.15) : 0;
   const total = Math.max(0, subtotal - discountAmount);
-  const config = getShopifyConfig();
 
   const handleApplyPromo = () => {
     if (promoCode.trim().toUpperCase() === "JOY15") {
@@ -68,8 +66,7 @@ export default function CartDrawer({
   const handleCheckout = async () => {
     if (items.length === 0) return;
     setIsCheckingOut(true);
-    setCheckoutNotice(null);
-    setCheckoutFallbackUrl(null);
+    setCheckoutError(null);
 
     try {
       confetti({
@@ -83,14 +80,11 @@ export default function CartDrawer({
         isDiscountEligible ? "JOY15" : ""
       );
 
-      setCheckoutFallbackUrl(checkoutUrl);
-      setCheckoutNotice(`Redirecting to Shopify Hosted Checkout on ${config.shopDomain}...`);
-
       // Navigate directly in the same tab so browser popup blockers never stop checkout
       window.location.assign(checkoutUrl);
     } catch (err) {
       console.error("Checkout error:", err);
-      setCheckoutNotice("Could not open checkout. Please try again.");
+      setCheckoutError("Could not open checkout. Please try again.");
       setIsCheckingOut(false);
     }
   };
@@ -345,18 +339,10 @@ export default function CartDrawer({
                   </div>
                 </div>
 
-                {/* Checkout Notice */}
-                {checkoutNotice && (
-                  <div className="p-2.5 rounded-lg bg-[#FAF3F7] border border-[#E7C4D9] text-xs text-[#5F0B48] font-semibold text-center space-y-1">
-                    <p>{checkoutNotice}</p>
-                    {checkoutFallbackUrl && (
-                      <a
-                        href={checkoutFallbackUrl}
-                        className="inline-block underline text-[#7C0E5F] hover:text-[#5F0B48]"
-                      >
-                        Click here if not redirected automatically →
-                      </a>
-                    )}
+                {/* Checkout Error */}
+                {checkoutError && (
+                  <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-semibold text-center">
+                    {checkoutError}
                   </div>
                 )}
 

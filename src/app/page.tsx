@@ -27,11 +27,8 @@ import ShopifyManagerModal from "@/components/ShopifyManagerModal";
 
 export default function JoyNbloomFnpLandingPage() {
   const [products, setProducts] = useState<BakeryProduct[]>(JOY_PRODUCTS);
-  const [cart, setCart] = useState<CartItem[]>([
-    { product: JOY_PRODUCTS[0], quantity: 1 }, // Royal Blue Orchids
-    { product: JOY_PRODUCTS[25] || JOY_PRODUCTS[1], quantity: 1 }, // Signature Cake
-  ]);
-  const [wishlist, setWishlist] = useState<string[]>([JOY_PRODUCTS[0]?.id, JOY_PRODUCTS[2]?.id]);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [wishlist, setWishlist] = useState<string[]>([]);
   const [deliveryLocation, setDeliveryLocation] = useState<{ city: string; pincode: string }>({
     city: "Mumbai",
     pincode: "400001",

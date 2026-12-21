@@ -2,12 +2,21 @@
 
 import Image from "next/image";
 import { Sparkles, ArrowRight, ShieldCheck, Award } from "lucide-react";
+import { BakeryProduct } from "@/lib/types";
 
 interface FnpLuxeBannerProps {
   onExploreLuxe: () => void;
+  products?: BakeryProduct[];
 }
 
-export default function FnpLuxeBanner({ onExploreLuxe }: FnpLuxeBannerProps) {
+export default function FnpLuxeBanner({ onExploreLuxe, products = [] }: FnpLuxeBannerProps) {
+  const luxeProduct =
+    products.find((p) => p.image && p.category === "Flowers" && /vase|rose|grand|luxury/i.test(p.name)) ||
+    products.find((p) => p.image && p.category === "Flowers") ||
+    products.find((p) => p.image);
+  const bannerImage =
+    luxeProduct?.image ||
+    "https://cdn.shopify.com/s/files/1/0766/9281/5929/files/WhatsAppImage2026-08-10at20.03.25.jpg?v=1791882022";
   return (
     <section className="py-10 px-4 md:px-8 bg-white">
       <div className="max-w-7xl mx-auto rounded-3xl overflow-hidden bg-gradient-to-r from-[#5F0B48] via-[#480836] to-[#2B0421] text-white border border-[#7C0E5F]/50 shadow-xl relative">
@@ -63,7 +72,7 @@ export default function FnpLuxeBanner({ onExploreLuxe }: FnpLuxeBannerProps) {
           <div className="lg:col-span-5 relative">
             <div className="relative aspect-4/3 sm:aspect-16/11 w-full rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl">
               <Image
-                src="https://cdn.shopify.com/s/files/1/0766/9281/5929/files/WhatsAppImage2026-08-10at20.03.25.jpg?v=1791882022"
+                src={bannerImage}
                 alt="Joy Luxe Grand Flower Vase"
                 fill
                 sizes="(max-width: 1024px) 100vw, 40vw"

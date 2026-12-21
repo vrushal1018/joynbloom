@@ -99,6 +99,10 @@ interface ShopifyGraphQLNode {
   descriptionHtml?: string;
   productType?: string;
   tags?: string[];
+  featuredImage?: {
+    url: string;
+    altText?: string;
+  } | null;
   images?: {
     edges: Array<{
       node: {
@@ -132,6 +136,9 @@ function transformGraphQLProduct(node: ShopifyGraphQLNode): BakeryProduct {
   const occasions = determineOccasions(node.title, node.tags || [], category);
 
   const imagesList = (node.images?.edges || []).map((e) => e.node.url).filter(Boolean);
+  if (imagesList.length === 0 && node.featuredImage?.url) {
+    imagesList.push(node.featuredImage.url);
+  }
   const firstImage = imagesList[0] || "";
 
   const firstVariant = node.variants?.edges?.[0]?.node;
@@ -311,6 +318,10 @@ export async function GET(req: NextRequest) {
                 descriptionHtml
                 productType
                 tags
+                featuredImage {
+                  url
+                  altText
+                }
                 images(first: 6) {
                   edges {
                     node {

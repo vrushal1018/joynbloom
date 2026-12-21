@@ -161,12 +161,14 @@ export default function JoyNbloomFnpLandingPage() {
           activeCategory={activeCategory}
           onSelectCategory={handleCategorySelect}
           onSelectOccasion={handleOccasionSelect}
+          products={products}
         />
 
         {/* 3. FNP Hero Banner Slider */}
         <FnpHeroSlider
           onOrderNow={handleOrderNow}
           onExploreCategory={handleCategorySelect}
+          products={products}
         />
 
         {/* 4. FNP Value Bar / Guarantees Strip */}
@@ -185,7 +187,7 @@ export default function JoyNbloomFnpLandingPage() {
         />
 
         {/* 6. Celebrate Special Moments (Occasion Cards) */}
-        <FnpOccasionsGrid onSelectOccasion={handleOccasionSelect} />
+        <FnpOccasionsGrid onSelectOccasion={handleOccasionSelect} products={products} />
 
         {/* 7. Fresh Flower Arrangements Spotlight Row */}
         <FnpCategoryShowcase
@@ -203,6 +205,7 @@ export default function JoyNbloomFnpLandingPage() {
 
         {/* 8. Joy Luxe Banner (FNP Luxe equivalent) */}
         <FnpLuxeBanner
+          products={products}
           onExploreLuxe={() => {
             handleCategorySelect("Flowers");
           }}

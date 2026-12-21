@@ -2,10 +2,11 @@
 
 import Image from "next/image";
 import { ArrowRight, Sparkles } from "lucide-react";
-import { ProductOccasion } from "@/lib/types";
+import { BakeryProduct, ProductOccasion } from "@/lib/types";
 
 interface FnpOccasionsGridProps {
   onSelectOccasion: (occasion: string) => void;
+  products?: BakeryProduct[];
 }
 
 const OCCASIONS = [
@@ -47,7 +48,18 @@ const OCCASIONS = [
   },
 ];
 
-export default function FnpOccasionsGrid({ onSelectOccasion }: FnpOccasionsGridProps) {
+export default function FnpOccasionsGrid({ onSelectOccasion, products = [] }: FnpOccasionsGridProps) {
+  const dynamicOccasions = OCCASIONS.map((item, idx) => {
+    const matched =
+      products.find((p) => p.image && p.occasions?.includes(item.occasion)) ||
+      products.filter((p) => p.image)[idx] ||
+      products.find((p) => p.image);
+    return {
+      ...item,
+      image: matched?.image || item.image,
+    };
+  });
+
   const handleClick = (occasion: string) => {
     onSelectOccasion(occasion);
     const el = document.getElementById("products-section");
@@ -75,7 +87,7 @@ export default function FnpOccasionsGrid({ onSelectOccasion }: FnpOccasionsGridP
 
         {/* 4-Card Responsive Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {OCCASIONS.map((item) => (
+          {dynamicOccasions.map((item) => (
             <div
               key={item.id}
               onClick={() => handleClick(item.occasion)}

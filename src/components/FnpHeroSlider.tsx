@@ -4,10 +4,12 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight, Sparkles, Clock, ArrowRight, ShieldCheck } from "lucide-react";
 import Image from "next/image";
+import { BakeryProduct } from "@/lib/types";
 
 interface FnpHeroSliderProps {
   onOrderNow: () => void;
   onExploreCategory: (category: string) => void;
+  products?: BakeryProduct[];
 }
 
 const SLIDES = [
@@ -68,9 +70,17 @@ const SLIDES = [
 export default function FnpHeroSlider({
   onOrderNow,
   onExploreCategory,
+  products = [],
 }: FnpHeroSliderProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+
+  const pickSlideImage = (category: string, index: number, fallback: string) => {
+    const matches = products.filter((p) => p.image && p.category === category);
+    if (matches[index]?.image) return matches[index].image;
+    if (matches[0]?.image) return matches[0].image;
+    return products.find((p) => p.image)?.image || fallback;
+  };
 
   useEffect(() => {
     if (isHovered) return;
@@ -80,7 +90,15 @@ export default function FnpHeroSlider({
     return () => clearInterval(interval);
   }, [isHovered]);
 
-  const slide = SLIDES[currentSlide];
+  const rawSlide = SLIDES[currentSlide];
+  const slide = {
+    ...rawSlide,
+    image: pickSlideImage(
+      rawSlide.category,
+      rawSlide.id === 2 ? 1 : 0,
+      rawSlide.image
+    ),
+  };
 
   const handleNext = () => {
     setCurrentSlide((prev) => (prev + 1) % SLIDES.length);

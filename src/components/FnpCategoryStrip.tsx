@@ -2,11 +2,26 @@
 
 import Image from "next/image";
 import { motion } from "framer-motion";
+import { BakeryProduct } from "@/lib/types";
 
 interface FnpCategoryStripProps {
   onSelectCategory: (category: string) => void;
   onSelectOccasion?: (occasion: string) => void;
   activeCategory: string;
+  products?: BakeryProduct[];
+}
+
+function getDynamicImage(
+  products: BakeryProduct[],
+  match: (p: BakeryProduct) => boolean,
+  fallback: string,
+  index = 0
+): string {
+  const matches = products.filter((p) => p.image && match(p));
+  if (matches[index]?.image) return matches[index].image;
+  if (matches[0]?.image) return matches[0].image;
+  const anyWithImage = products.find((p) => p.image);
+  return anyWithImage?.image || fallback;
 }
 
 const CATEGORY_ITEMS = [
@@ -72,7 +87,44 @@ export default function FnpCategoryStrip({
   onSelectCategory,
   onSelectOccasion,
   activeCategory,
+  products = [],
 }: FnpCategoryStripProps) {
+  const dynamicItems = CATEGORY_ITEMS.map((item) => {
+    let image = item.image;
+    let badge = item.badge;
+    if (products.length > 0) {
+      if (item.id === "all") {
+        image = getDynamicImage(products, () => true, item.image, 0);
+        badge = `${products.length} Items`;
+      } else if (item.id === "flowers") {
+        image = getDynamicImage(products, (p) => p.category === "Flowers", item.image, 0);
+      } else if (item.id === "cakes") {
+        image = getDynamicImage(products, (p) => p.category === "Cakes", item.image, 0);
+      } else if (item.id === "plants") {
+        image = getDynamicImage(products, (p) => p.category === "Plants", item.image, 0);
+      } else if (item.id === "hampers") {
+        image = getDynamicImage(products, (p) => p.category === "Gifts & Hampers", item.image, 0);
+      } else if (item.id === "birthday") {
+        image = getDynamicImage(
+          products,
+          (p) => Boolean(p.occasions?.includes("Birthday")),
+          item.image,
+          1
+        );
+      } else if (item.id === "anniversary") {
+        image = getDynamicImage(
+          products,
+          (p) => Boolean(p.occasions?.includes("Anniversary")),
+          item.image,
+          1
+        );
+      } else if (item.id === "express") {
+        image = getDynamicImage(products, (p) => p.category === "Flowers", item.image, 1);
+      }
+    }
+    return { ...item, image, badge };
+  });
+
   const handleClick = (item: (typeof CATEGORY_ITEMS)[0]) => {
     if (item.occasion && onSelectOccasion) {
       onSelectOccasion(item.occasion);
@@ -87,7 +139,7 @@ export default function FnpCategoryStrip({
     <section className="bg-white py-6 border-b border-gray-100 shadow-2xs">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
         <div className="flex items-center justify-start sm:justify-center gap-4 sm:gap-8 overflow-x-auto no-scrollbar pb-1">
-          {CATEGORY_ITEMS.map((item) => {
+          {dynamicItems.map((item) => {
             const isSelected = activeCategory === item.category;
             return (
               <motion.button

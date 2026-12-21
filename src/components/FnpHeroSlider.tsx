@@ -110,39 +110,39 @@ export default function FnpHeroSlider({
 
   return (
     <section
-      className="relative bg-[#5F0B48] overflow-hidden"
+      className="relative w-full bg-[#5F0B48] overflow-hidden min-h-[380px] sm:min-h-[430px] md:min-h-[480px] flex items-center"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <div className="max-w-7xl mx-auto relative min-h-[360px] sm:min-h-[420px] md:min-h-[460px] flex items-center">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={slide.id}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.6 }}
-            className="absolute inset-0 flex flex-col md:flex-row items-center justify-between"
-          >
-            {/* Background Image Container */}
-            <div className="absolute inset-0 z-0">
-              <Image
-                src={slide.image}
-                alt={slide.title}
-                fill
-                priority
-                sizes="100vw"
-                className="object-cover object-center md:object-right"
-              />
-              {/* Gradient Mask for Readability */}
-              <div
-                className={`absolute inset-0 bg-gradient-to-r ${slide.gradient} md:w-3/4`}
-              />
-              <div className="absolute inset-0 bg-black/35 md:bg-transparent" />
-            </div>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={slide.id}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.6 }}
+          className="absolute inset-0 flex items-center"
+        >
+          {/* Full-width Background Image Container */}
+          <div className="absolute inset-0 z-0">
+            <Image
+              src={slide.image}
+              alt={slide.title}
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover object-center md:object-right"
+            />
+            {/* Gradient Mask for Readability */}
+            <div
+              className={`absolute inset-0 bg-gradient-to-r ${slide.gradient} md:w-3/4`}
+            />
+            <div className="absolute inset-0 bg-black/35 md:bg-transparent" />
+          </div>
 
-            {/* Slide Content (Left) */}
-            <div className="relative z-10 px-6 sm:px-12 py-12 max-w-2xl text-white space-y-4">
+          {/* Slide Content (aligned within max-w-7xl) */}
+          <div className="relative z-10 w-full max-w-7xl mx-auto px-16 sm:px-20 lg:px-24 py-12">
+            <div className="max-w-2xl text-white space-y-4">
               <motion.div
                 initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
@@ -202,7 +202,7 @@ export default function FnpHeroSlider({
                     const el = document.getElementById("products-section");
                     el?.scrollIntoView({ behavior: "smooth" });
                   }}
-                  className="bg-[#7C0E5F] hover:bg-[#5F0B48] text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-full flex items-center gap-2 shadow-lg transition-transform hover:scale-105 border border-white/20"
+                  className="bg-[#7C0E5F] hover:bg-[#5F0B48] text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-full flex items-center gap-2 shadow-lg transition-transform hover:scale-105 border border-white/20 cursor-pointer"
                 >
                   <span>{slide.cta}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -210,46 +210,46 @@ export default function FnpHeroSlider({
 
                 <button
                   onClick={onOrderNow}
-                  className="bg-white/20 hover:bg-white/30 backdrop-blur-xs text-white border border-white/40 font-bold text-xs sm:text-sm px-5 py-3 rounded-full transition"
+                  className="bg-white/20 hover:bg-white/30 backdrop-blur-xs text-white border border-white/40 font-bold text-xs sm:text-sm px-5 py-3 rounded-full transition cursor-pointer"
                 >
                   Instant Order
                 </button>
               </motion.div>
             </div>
-          </motion.div>
-        </AnimatePresence>
+          </div>
+        </motion.div>
+      </AnimatePresence>
 
-        {/* Carousel Arrows */}
-        <button
-          onClick={handlePrev}
-          aria-label="Previous Slide"
-          className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/25 hover:bg-white text-gray-900 flex items-center justify-center transition backdrop-blur-xs shadow-md"
-        >
-          <ChevronLeft className="w-5 h-5 text-white hover:text-gray-900" />
-        </button>
-        <button
-          onClick={handleNext}
-          aria-label="Next Slide"
-          className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/25 hover:bg-white text-gray-900 flex items-center justify-center transition backdrop-blur-xs shadow-md"
-        >
-          <ChevronRight className="w-5 h-5 text-white hover:text-gray-900" />
-        </button>
+      {/* Carousel Arrows (anchored to outer full-width edges) */}
+      <button
+        onClick={handlePrev}
+        aria-label="Previous Slide"
+        className="group absolute left-2 sm:left-4 lg:left-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/25 hover:bg-white flex items-center justify-center transition backdrop-blur-xs shadow-md cursor-pointer"
+      >
+        <ChevronLeft className="w-5 h-5 text-white group-hover:text-[#5F0B48] transition" />
+      </button>
+      <button
+        onClick={handleNext}
+        aria-label="Next Slide"
+        className="group absolute right-2 sm:right-4 lg:right-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/25 hover:bg-white flex items-center justify-center transition backdrop-blur-xs shadow-md cursor-pointer"
+      >
+        <ChevronRight className="w-5 h-5 text-white group-hover:text-[#5F0B48] transition" />
+      </button>
 
-        {/* Indicator Dots */}
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
-          {SLIDES.map((s, idx) => (
-            <button
-              key={s.id}
-              onClick={() => setCurrentSlide(idx)}
-              aria-label={`Go to slide ${idx + 1}`}
-              className={`h-2 rounded-full transition-all duration-300 ${
-                idx === currentSlide
-                  ? "w-8 bg-[#E7C4D9] ring-2 ring-white"
-                  : "w-2 bg-white/60 hover:bg-white"
-              }`}
-            />
-          ))}
-        </div>
+      {/* Indicator Dots */}
+      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
+        {SLIDES.map((s, idx) => (
+          <button
+            key={s.id}
+            onClick={() => setCurrentSlide(idx)}
+            aria-label={`Go to slide ${idx + 1}`}
+            className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+              idx === currentSlide
+                ? "w-8 bg-[#E7C4D9] ring-2 ring-white"
+                : "w-2 bg-white/60 hover:bg-white"
+            }`}
+          />
+        ))}
       </div>
     </section>
   );

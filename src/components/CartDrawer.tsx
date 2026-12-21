@@ -50,6 +50,7 @@ export default function CartDrawer({
   const [selectedSlot, setSelectedSlot] = useState(DELIVERY_SLOTS[0]);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
+  const [checkoutFallbackUrl, setCheckoutFallbackUrl] = useState<string | null>(null);
 
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const isDiscountEligible = promoApplied && (promoCode.trim().toUpperCase() === "JOY15" || subtotal >= 2000);
@@ -67,6 +68,8 @@ export default function CartDrawer({
   const handleCheckout = async () => {
     if (items.length === 0) return;
     setIsCheckingOut(true);
+    setCheckoutNotice(null);
+    setCheckoutFallbackUrl(null);
 
     try {
       confetti({
@@ -80,14 +83,14 @@ export default function CartDrawer({
         isDiscountEligible ? "JOY15" : ""
       );
 
+      setCheckoutFallbackUrl(checkoutUrl);
       setCheckoutNotice(`Redirecting to Shopify Hosted Checkout on ${config.shopDomain}...`);
 
-      setTimeout(() => {
-        setIsCheckingOut(false);
-        window.open(checkoutUrl, "_blank", "noopener,noreferrer");
-      }, 800);
+      // Navigate directly in the same tab so browser popup blockers never stop checkout
+      window.location.assign(checkoutUrl);
     } catch (err) {
       console.error("Checkout error:", err);
+      setCheckoutNotice("Could not open checkout. Please try again.");
       setIsCheckingOut(false);
     }
   };
@@ -344,8 +347,16 @@ export default function CartDrawer({
 
                 {/* Checkout Notice */}
                 {checkoutNotice && (
-                  <div className="p-2.5 rounded-lg bg-[#FAF3F7] border border-[#E7C4D9] text-xs text-[#5F0B48] font-semibold text-center">
-                    {checkoutNotice}
+                  <div className="p-2.5 rounded-lg bg-[#FAF3F7] border border-[#E7C4D9] text-xs text-[#5F0B48] font-semibold text-center space-y-1">
+                    <p>{checkoutNotice}</p>
+                    {checkoutFallbackUrl && (
+                      <a
+                        href={checkoutFallbackUrl}
+                        className="inline-block underline text-[#7C0E5F] hover:text-[#5F0B48]"
+                      >
+                        Click here if not redirected automatically →
+                      </a>
+                    )}
                   </div>
                 )}
 

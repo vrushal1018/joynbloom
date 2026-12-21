@@ -48,7 +48,7 @@ export default function FnpProductCard({
         [{ product, quantity: 1 }],
         "JOY15"
       );
-      window.open(checkoutUrl, "_blank", "noopener,noreferrer");
+      window.location.assign(checkoutUrl);
     } catch (err) {
       console.error(err);
     } finally {

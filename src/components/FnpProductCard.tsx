@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import { Star, Heart, Clock, ShoppingCart, Zap, Check } from "lucide-react";
 import confetti from "canvas-confetti";
@@ -22,6 +22,20 @@ export default function FnpProductCard({
 }: FnpProductCardProps) {
   const [isAdded, setIsAdded] = useState(false);
   const [isBuying, setIsBuying] = useState(false);
+
+  // Reset button state when returning from Shopify Checkout via browser Back button (bfcache)
+  useEffect(() => {
+    const resetBuying = () => setIsBuying(false);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") resetBuying();
+    };
+    window.addEventListener("pageshow", resetBuying);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.removeEventListener("pageshow", resetBuying);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, []);
 
   const discountPercent =
     product.originalPrice && product.originalPrice > product.price

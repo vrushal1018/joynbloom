@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
@@ -50,6 +50,25 @@ export default function CartDrawer({
   const [selectedSlot, setSelectedSlot] = useState(DELIVERY_SLOTS[0]);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+
+  // Reset button state when returning from Shopify Checkout via browser Back button (bfcache)
+  useEffect(() => {
+    const resetCheckoutState = () => {
+      setIsCheckingOut(false);
+      setCheckoutError(null);
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        resetCheckoutState();
+      }
+    };
+    window.addEventListener("pageshow", resetCheckoutState);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.removeEventListener("pageshow", resetCheckoutState);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, []);
 
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const isDiscountEligible = promoApplied && (promoCode.trim().toUpperCase() === "JOY15" || subtotal >= 2000);

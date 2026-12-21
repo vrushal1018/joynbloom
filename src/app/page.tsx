@@ -23,7 +23,6 @@ import FnpSeoSection from "@/components/FnpSeoSection";
 import FnpFooter from "@/components/FnpFooter";
 import CartDrawer from "@/components/CartDrawer";
 import SearchModal from "@/components/SearchModal";
-import ShopifyManagerModal from "@/components/ShopifyManagerModal";
 
 export default function JoyNbloomFnpLandingPage() {
   const [products, setProducts] = useState<BakeryProduct[]>(JOY_PRODUCTS);
@@ -40,7 +39,6 @@ export default function JoyNbloomFnpLandingPage() {
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isShopifyModalOpen, setIsShopifyModalOpen] = useState(false);
   const [policyModal, setPolicyModal] = useState<"shipping" | "refund" | "terms" | "privacy" | null>(null);
 
   // Dynamically fetch live products from Shopify Storefront API on mount
@@ -130,12 +128,6 @@ export default function JoyNbloomFnpLandingPage() {
     setIsCartOpen(true);
   };
 
-  const handleProductPushed = (productId: string) => {
-    setProducts((prev) =>
-      prev.map((p) => (p.id === productId ? { ...p, isPushedToShopify: true } : p))
-    );
-  };
-
   return (
     <div className="min-h-screen bg-[#FFFFFF] font-sans text-[#222222] selection:bg-[#7C0E5F] selection:text-white">
       {/* 1. Exact FNP Header (Utility Bar, Location Selector, Search, Actions, Mega Menu) */}
@@ -146,7 +138,6 @@ export default function JoyNbloomFnpLandingPage() {
         onOpenLocationModal={() => setIsLocationModalOpen(true)}
         onOpenCart={() => setIsCartOpen(true)}
         onOpenSearch={() => setIsSearchOpen(true)}
-        onOpenShopifyModal={() => setIsShopifyModalOpen(true)}
         onSelectCategory={handleCategorySelect}
         onSelectOccasion={handleOccasionSelect}
         products={products}
@@ -249,7 +240,6 @@ export default function JoyNbloomFnpLandingPage() {
       {/* 14. Comprehensive FNP Multi-Column Footer */}
       <FnpFooter
         onOpenPolicy={(p) => setPolicyModal(p)}
-        onOpenShopifyModal={() => setIsShopifyModalOpen(true)}
         onSelectCategory={handleCategorySelect}
         onSelectOccasion={handleOccasionSelect}
       />
@@ -283,16 +273,7 @@ export default function JoyNbloomFnpLandingPage() {
         }}
       />
 
-      {/* 18. Shopify Manager Modal */}
-      <ShopifyManagerModal
-        isOpen={isShopifyModalOpen}
-        onClose={() => setIsShopifyModalOpen(false)}
-        products={products}
-        onProductPushed={handleProductPushed}
-        onProductsUpdated={setProducts}
-      />
-
-      {/* 19. Policy Viewer Modal (FNP Styled) */}
+      {/* 18. Policy Viewer Modal (FNP Styled) */}
       <AnimatePresence>
         {policyModal && (
           <>

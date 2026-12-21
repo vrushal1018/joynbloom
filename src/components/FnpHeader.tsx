@@ -28,7 +28,6 @@ interface FnpHeaderProps {
   onOpenLocationModal: () => void;
   onOpenCart: () => void;
   onOpenSearch: () => void;
-  onOpenShopifyModal: () => void;
   onSelectCategory: (category: string) => void;
   onSelectOccasion?: (occasion: string) => void;
   products: BakeryProduct[];
@@ -41,7 +40,6 @@ export default function FnpHeader({
   onOpenLocationModal,
   onOpenCart,
   onOpenSearch,
-  onOpenShopifyModal,
   onSelectCategory,
   onSelectOccasion,
   products,
@@ -189,17 +187,6 @@ export default function FnpHeader({
               <Phone className="w-3 h-3 text-[#E7C4D9]" />
               <span>Help: +91 98330 00000</span>
             </a>
-
-            {/* Shopify Live Store Pill */}
-            <button
-              onClick={onOpenShopifyModal}
-              className="flex items-center gap-1 bg-[#7C0E5F] hover:bg-[#5F0B48] text-[#E7C4D9] text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#E7C4D9]/40 transition"
-              title="Shopify Hosted Storefront Settings"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#E7C4D9] animate-pulse" />
-              <Store className="w-2.5 h-2.5" />
-              <span>joynbloom.com Active</span>
-            </button>
           </div>
         </div>
       </div>
@@ -351,18 +338,6 @@ export default function FnpHeader({
                       <p className="text-[11px] text-gray-500">Order tracking &amp; celebration gifts</p>
                     </div>
                     <div className="py-1">
-                      <button
-                        onClick={() => {
-                          setAccountMenuOpen(false);
-                          onOpenShopifyModal();
-                        }}
-                        className="w-full px-4 py-2 text-left hover:bg-gray-50 flex items-center justify-between"
-                      >
-                        <span>Storefront Settings</span>
-                        <span className="text-[10px] bg-[#E7C4D9]/40 text-[#5F0B48] px-1.5 py-0.5 rounded font-bold">
-                          Active
-                        </span>
-                      </button>
                       <button
                         onClick={() => {
                           setAccountMenuOpen(false);

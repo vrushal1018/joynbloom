@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminAuthenticated } from "@/lib/adminAuth";
 
 export async function POST(req: NextRequest) {
+  const { authenticated } = isAdminAuthenticated(req);
+  if (!authenticated) {
+    return NextResponse.json(
+      { success: false, message: "Unauthorized. Please sign in to the Admin Portal first." },
+      { status: 401 }
+    );
+  }
+
   try {
     const { product, config } = await req.json();
 

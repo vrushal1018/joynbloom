@@ -1,20 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, Phone, MapPin, ShieldCheck, Heart, ArrowRight, Store } from "lucide-react";
+import { Mail, Phone, MapPin, ShieldCheck, Heart, ArrowRight } from "lucide-react";
 import confetti from "canvas-confetti";
 import Image from "next/image";
+import Link from "next/link";
 
 interface FnpFooterProps {
   onOpenPolicy: (policy: "shipping" | "refund" | "terms" | "privacy") => void;
-  onOpenShopifyModal: () => void;
   onSelectCategory: (category: string) => void;
   onSelectOccasion: (occasion: string) => void;
 }
 
 export default function FnpFooter({
   onOpenPolicy,
-  onOpenShopifyModal,
   onSelectCategory,
   onSelectOccasion,
 }: FnpFooterProps) {
@@ -238,10 +237,9 @@ export default function FnpFooter({
                 </button>
               </li>
               <li>
-                <button onClick={onOpenShopifyModal} className="hover:text-[#E7C4D9] font-bold transition flex items-center gap-1">
-                  <Store className="w-3 h-3" />
-                  <span>Shopify Storefront Manager</span>
-                </button>
+                <Link href="/admin" className="hover:text-[#E7C4D9] font-bold transition">
+                  Admin Login
+                </Link>
               </li>
             </ul>
           </div>

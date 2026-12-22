@@ -13,7 +13,7 @@ interface DeliveryLocationModalProps {
 
 const POPULAR_CITIES = [
   { name: "Mumbai", pincode: "400001", tag: "60-Min Express" },
-  { name: "Thane", pincode: "400607", tag: "HQ • 60-Min Express" },
+  { name: "Thane", pincode: "400615", tag: "HQ • 60-Min Express" },
   { name: "Navi Mumbai", pincode: "400703", tag: "Same Day" },
   { name: "Delhi NCR", pincode: "110001", tag: "Same Day" },
   { name: "Bengaluru", pincode: "560001", tag: "Same Day" },

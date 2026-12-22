@@ -331,7 +331,7 @@ export default function JoyNbloomFnpLandingPage() {
                       <strong>Freshness &amp; Quality Guarantee:</strong> Due to perishable florist and bakery items, items cannot be returned once handed over.
                     </p>
                     <p>
-                      <strong>Damaged or Incorrect Orders:</strong> If your item is damaged or does not match your order, please notify our WhatsApp team (+91 98330 00000) within 24 hours with a photograph for an instant free replacement or store credit.
+                      <strong>Damaged or Incorrect Orders:</strong> If your item is damaged or does not match your order, please notify our WhatsApp team (+91 81692 08275) within 24 hours with a photograph for an instant free replacement or store credit.
                     </p>
                   </>
                 )}

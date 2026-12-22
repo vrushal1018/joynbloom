@@ -99,11 +99,11 @@ export default function FnpFooter({
             <div className="pt-1 space-y-1.5 text-gray-400 text-[11px]">
               <div className="flex items-center gap-2">
                 <MapPin className="w-3.5 h-3.5 text-[#A64D8C] shrink-0" />
-                <span>Thane West, Hiranandani Estate, Mumbai 400607</span>
+                <span>Shop no. 8, Commercial 1, Hill Springs, Vijay Garden Rd, Kavesar, Thane West, Thane, Maharashtra 400615</span>
               </div>
               <div className="flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5 text-[#A64D8C] shrink-0" />
-                <span>+91 98330 00000 (8 AM – 11 PM)</span>
+                <span>+91 81692 08275 (8 AM – 11 PM)</span>
               </div>
             </div>
           </div>

@@ -189,13 +189,13 @@ export default function FnpHeader({
 
             {/* Support / WhatsApp */}
             <a
-              href="https://wa.me/919833000000"
+              href="https://wa.me/918169208275"
               target="_blank"
               rel="noreferrer"
               className="hidden sm:flex items-center gap-1 text-white/90 hover:text-[#E7C4D9] transition"
             >
               <Phone className="w-3 h-3 text-[#E7C4D9]" />
-              <span>Help: +91 98330 00000</span>
+              <span>Help: +91 81692 08275</span>
             </a>
           </div>
         </div>

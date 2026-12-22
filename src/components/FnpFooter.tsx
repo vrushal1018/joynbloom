@@ -217,6 +217,11 @@ export default function FnpFooter({
             </h4>
             <ul className="space-y-2 text-gray-400 text-xs">
               <li>
+                <Link href="/track-order" className="hover:text-white transition font-semibold text-[#E7C4D9]">
+                  Track Your Order
+                </Link>
+              </li>
+              <li>
                 <button onClick={() => onOpenPolicy("shipping")} className="hover:text-white transition">
                   Shipping &amp; Delivery Policy
                 </button>

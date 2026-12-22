@@ -11,7 +11,7 @@ import {
   ChevronDown,
   Sparkles,
   Phone,
-  Store,
+  Truck,
   Menu,
   X,
   Clock,
@@ -19,6 +19,7 @@ import {
   Gift,
 } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { BakeryProduct, CartItem } from "@/lib/types";
 
 interface FnpHeaderProps {
@@ -171,6 +172,15 @@ export default function FnpHeader({
           </div>
 
           <div className="flex items-center gap-4 shrink-0 text-xs">
+            {/* Track Order */}
+            <Link
+              href="/track-order"
+              className="flex items-center gap-1 font-semibold text-white/95 hover:text-[#E7C4D9] transition"
+            >
+              <Truck className="w-3.5 h-3.5 text-[#E7C4D9]" />
+              <span>Track Order</span>
+            </Link>
+
             {/* Currency */}
             <div className="flex items-center gap-1 font-semibold text-white/90">
               <span className="text-[13px]">🇮🇳</span>

@@ -137,36 +137,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Built-in demo order for previewing the tracking UI
-  if (cleanOrderNumber.toUpperCase() === "DEMO1001" && email === "demo@joynbloom.com") {
-    return NextResponse.json({
-      success: true,
-      configured: true,
-      order: {
-        orderNumber: "#DEMO1001",
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString(),
-        financialStatus: "paid",
-        fulfillmentStatus: "fulfilled",
-        cancelled: false,
-        stage: 3,
-        totalPrice: "1648",
-        currency: "INR",
-        destination: "Thane West, Maharashtra",
-        items: [
-          { title: "Royal Blue Orchids Bouquet (Demo)", quantity: 1, price: "1349" },
-          { title: "Jade Plant In Gold Tone Metal Pot (Demo)", quantity: 1, price: "299" },
-        ],
-        tracking: {
-          company: "JoyNbloom Express Studio",
-          number: "JNB-EXP-400615",
-          url: null,
-          shipmentStatus: "out_for_delivery",
-          updatedAt: new Date().toISOString(),
-        },
-      },
-    });
-  }
-
   const domain = (process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN || "z4ztgf-1x.myshopify.com")
     .replace(/^https?:\/\//, "")
     .replace(/\/$/, "");

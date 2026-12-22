@@ -116,6 +116,57 @@ async function getShopifyAdminAccessToken(domain: string): Promise<string | null
 }
 
 export async function POST(req: NextRequest) {
+  let body: { orderNumber?: string; email?: string };
+  try {
+    body = (await req.json()) as { orderNumber?: string; email?: string };
+  } catch {
+    return NextResponse.json(
+      { success: false, message: "Invalid request payload." },
+      { status: 400 }
+    );
+  }
+
+  const rawOrderNumber = (body.orderNumber || "").trim();
+  const email = (body.email || "").trim().toLowerCase();
+  const cleanOrderNumber = rawOrderNumber.replace(/^#/, "").trim();
+
+  if (!cleanOrderNumber || !email) {
+    return NextResponse.json(
+      { success: false, message: "Please enter both your order number and email address." },
+      { status: 400 }
+    );
+  }
+
+  // Built-in demo order for previewing the tracking UI
+  if (cleanOrderNumber.toUpperCase() === "DEMO1001" && email === "demo@joynbloom.com") {
+    return NextResponse.json({
+      success: true,
+      configured: true,
+      order: {
+        orderNumber: "#DEMO1001",
+        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString(),
+        financialStatus: "paid",
+        fulfillmentStatus: "fulfilled",
+        cancelled: false,
+        stage: 3,
+        totalPrice: "1648",
+        currency: "INR",
+        destination: "Thane West, Maharashtra",
+        items: [
+          { title: "Royal Blue Orchids Bouquet (Demo)", quantity: 1, price: "1349" },
+          { title: "Jade Plant In Gold Tone Metal Pot (Demo)", quantity: 1, price: "299" },
+        ],
+        tracking: {
+          company: "JoyNbloom Express Studio",
+          number: "JNB-EXP-400615",
+          url: null,
+          shipmentStatus: "out_for_delivery",
+          updatedAt: new Date().toISOString(),
+        },
+      },
+    });
+  }
+
   const domain = (process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN || "z4ztgf-1x.myshopify.com")
     .replace(/^https?:\/\//, "")
     .replace(/\/$/, "");
@@ -156,18 +207,6 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = (await req.json()) as { orderNumber?: string; email?: string };
-    const rawOrderNumber = (body.orderNumber || "").trim();
-    const email = (body.email || "").trim().toLowerCase();
-
-    const cleanOrderNumber = rawOrderNumber.replace(/^#/, "").trim();
-    if (!cleanOrderNumber || !email) {
-      return NextResponse.json(
-        { success: false, message: "Please enter both your order number and email address." },
-        { status: 400 }
-      );
-    }
-
     const encodedName = encodeURIComponent(`#${cleanOrderNumber}`);
     const url = `https://${domain}/admin/api/${apiVersion}/orders.json?name=${encodedName}&status=any&limit=5`;
 
@@ -181,10 +220,15 @@ export async function POST(req: NextRequest) {
     });
 
     if (!response.ok) {
+      const errorText = await response.text().catch(() => "");
+      console.error(`Shopify order lookup failed (${response.status}):`, errorText.slice(0, 300));
       return NextResponse.json(
         {
           success: false,
-          message: "Unable to check order status right now. Please try again shortly.",
+          message:
+            response.status === 403
+              ? "Order tracking permission is pending approval in Shopify Admin. Please try again shortly."
+              : "Unable to check order status right now. Please try again shortly.",
         },
         { status: 502 }
       );

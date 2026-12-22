@@ -13,17 +13,17 @@ interface DeliveryLocationModalProps {
 
 const POPULAR_CITIES = [
   { name: "Mumbai", pincode: "400001", tag: "60-Min Express" },
-  { name: "Thane", pincode: "400615", tag: "HQ • 60-Min Express" },
-  { name: "Navi Mumbai", pincode: "400703", tag: "Same Day" },
-  { name: "Delhi NCR", pincode: "110001", tag: "Same Day" },
-  { name: "Bengaluru", pincode: "560001", tag: "Same Day" },
   { name: "Pune", pincode: "411001", tag: "Same Day" },
-  { name: "Hyderabad", pincode: "500001", tag: "Same Day" },
-  { name: "Chennai", pincode: "600001", tag: "Same Day" },
-  { name: "Kolkata", pincode: "700001", tag: "Same Day" },
-  { name: "Ahmedabad", pincode: "380001", tag: "Same Day" },
-  { name: "Jaipur", pincode: "302001", tag: "Same Day" },
-  { name: "Chandigarh", pincode: "160001", tag: "Same Day" },
+  // { name: "Thane", pincode: "400615", tag: "HQ • 60-Min Express" },
+  // { name: "Navi Mumbai", pincode: "400703", tag: "Same Day" },
+  // { name: "Delhi NCR", pincode: "110001", tag: "Same Day" },
+  // { name: "Bengaluru", pincode: "560001", tag: "Same Day" },
+  // { name: "Hyderabad", pincode: "500001", tag: "Same Day" },
+  // { name: "Chennai", pincode: "600001", tag: "Same Day" },
+  // { name: "Kolkata", pincode: "700001", tag: "Same Day" },
+  // { name: "Ahmedabad", pincode: "380001", tag: "Same Day" },
+  // { name: "Jaipur", pincode: "302001", tag: "Same Day" },
+  // { name: "Chandigarh", pincode: "160001", tag: "Same Day" },
 ];
 
 export default function DeliveryLocationModal({
